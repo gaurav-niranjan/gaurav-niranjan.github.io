@@ -203,7 +203,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <p class="tagline">AI engineer. I build LLM applications, <em>and I understand the models inside them.</em></p>
       <p class="intro">I build RAG systems, LLM agents and evaluation pipelines in Python, and ship them as working apps. My M.Sc. in Machine Learning from the University of Tübingen lets me work below the API too. I've fine-tuned diffusion models with LoRA, benchmarked open-source models with interpretability methods, and used vLLM to run fast forward passes on a GPU cluster.</p>
       <ul class="chips" aria-label="Core skills">
-        <li>RAG</li><li>LLM agents · LangGraph</li><li>LLM evaluation</li><li>Fine-tuning · LoRA</li><li>PyTorch</li><li>vLLM</li><li>Python</li><li>Docker</li>
+        <li>RAG</li><li>LLM agents · LangGraph</li><li>LLM evaluation</li><li>Fine-tuning · LoRA</li><li>PyTorch</li><li>vLLM</li><li>Python</li><li>Docker</li><li>AWS</li>
       </ul>
       <div class="cta">
         <a class="btn primary" href="#work">See my work</a>
@@ -232,9 +232,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
         <p class="label">engineering</p>
         <h3>Building systems with LLMs</h3>
         <ul class="tick">
-          <li>RAG pipelines in LangGraph with hybrid search (dense, BM25, RRF) and cited answers</li>
+          <li>RAG agents in LangGraph with query expansion, cross-encoder reranking and cited answers</li>
           <li>Eval harnesses with versioned run configs, held-out test sets and LLM-as-judge checks</li>
-          <li>A live Streamlit app with pytest and GitHub Actions CI</li>
+          <li>A live serverless app on AWS (Lambda, S3, CloudFront) with FastAPI, Next.js and Postgres</li>
           <li>Fast forward passes over 10 open VLMs with vLLM on a Slurm GPU cluster</li>
           <li>A 600 GB video-caption pipeline into sharded WebDataset, published on Hugging Face</li>
         </ul>
@@ -256,25 +256,26 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <h2><span>## </span>selected work</h2>
 
     <article class="project">
-      <div class="meta">2026<br><span class="tag">RAG · evals</span><br><span class="tag">live demo</span></div>
+      <div class="meta">2026<br><span class="tag">RAG · evals</span><br><span class="tag">AWS</span><br><span class="tag">live demo</span></div>
       <div>
         <h3>Income Tax Agent</h3>
-        <p class="what">Ask a question about India's new Income-tax Act in plain English. The app finds the right sections of the 674-page law and answers only from them, with citations. If the law doesn't cover it, it says so.</p>
+        <p class="what">Ask a question about India's Income-tax Act, 2025 in plain English. The agent finds the right sections of the 674-page law and answers only from them, citing each one. It understands follow-up questions and streams the answer. If the law doesn't cover it, it says so.</p>
         <ul class="tick">
-          <li>Traced wrong answers to a root cause: amendment footnotes that quote repealed law. Wrote a PDF cleaner that strips them and their in-text markers across 553 printouts.</li>
-          <li>Built an eval harness with versioned run configs and used it for every design choice: dense vs. BM25 vs. hybrid search (RRF), section-title chunk prefixes, neighbour chunks and LLM query expansion.</li>
-          <li>Added a local cross-encoder reranker (ms-marco-MiniLM, 80 MB) that reorders the pooled results of the question and its rewrites. It was the biggest single gain: right section first went from 18 to 23 of 23 questions. A 96-run grid picked the app's setup, and the small reranker beat the 1 GB one.</li>
-          <li>Checked for overfitting with 10 held-out questions written after the prompts were frozen: right section first on 9 with the reranker, in the top 5 on all 10.</li>
-          <li>Tests run in CI with a fake LLM and fake embeddings, so they need no API keys or model downloads.</li>
+          <li>Built a LangGraph pipeline: rewrite a follow-up into a standalone question, expand it into 3 queries in the Act's own wording, retrieve, rerank, then answer with citations. Citations that point outside the retrieved text are flagged.</li>
+          <li>Split the PDF the way the Act is split. Chunks never cross a section and break at sub-sections, definitions and table rows. Removed amendment footnotes that quote repealed law: answers stating old law fell from 2 of 6 trap questions to 0.</li>
+          <li>A local cross-encoder reranker (MiniLM, 80 MB) scores each chunk against the question and against the rewrites. The small model beat rerankers up to 12× its size.</li>
+          <li>Built an eval harness and measured every design choice on 26 dev questions, plus 10 held-out questions written after the prompts were frozen. Query expansion was the biggest single gain.</li>
+          <li>Deployed serverless on AWS. A Docker image runs on Lambda (Graviton, ECR) and streams answers. The Next.js page is a static site on S3. One CloudFront domain serves both, with origin access control.</li>
+          <li>Neon Postgres stores chats and per-visitor question limits, which also cap the LLM bill. Tests run in CI with a fake LLM and fake embeddings, so they need no API keys.</li>
         </ul>
         <div class="metrics">
-          <div class="metric"><span>right section first </span><b>13/22 → 23/23</b></div>
-          <div class="metric"><span>MRR </span><b>0.69 → 1.00</b></div>
+          <div class="metric"><span>right section first </span><b>16/26 → 24/26</b></div>
+          <div class="metric"><span>MRR </span><b>0.74 → 0.96</b></div>
           <div class="metric"><span>held-out MRR </span><b>0.93</b></div>
-          <div class="metric"><span>faithful answers </span><b>17 / 18</b></div>
+          <div class="metric"><span>repealed-law answers </span><b>2/6 → 0/6</b></div>
         </div>
-        <p class="stack">stack: <code>LangGraph · Gemini API · Chroma · BGE embeddings · BM25 · cross-encoder reranker · Streamlit · pytest · GitHub Actions</code></p>
-        <div class="links"><a href="https://income-tax-agent-wd2i88cfs4nwgtvcglq7cf.streamlit.app/">try the live demo ↗</a><a href="https://github.com/gaurav-niranjan/Income-Tax-Agent">code ↗</a></div>
+        <p class="stack">stack: <code>LangGraph · DeepSeek API · Chroma · BGE embeddings · MiniLM reranker · FastAPI · Next.js · AWS Lambda · S3 · CloudFront · Neon Postgres · Docker · pytest · GitHub Actions</code></p>
+        <div class="links"><a href="https://d1lpzl9fu8o5oe.cloudfront.net">try the live demo ↗</a><a href="https://github.com/gaurav-niranjan/Income-Tax-Agent">code ↗</a></div>
       </div>
     </article>
 
@@ -420,9 +421,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <section id="skills">
     <h2><span>## </span>skills</h2>
     <dl class="skills">
-      <dt>llms &amp; retrieval</dt><dd>Generative AI, Large Language Models (LLMs), NLP, LangGraph, LangChain, Gemini API, OpenAI API, vLLM, RAG, Chroma, Pinecone, semantic search, hybrid retrieval, embeddings, prompt design, evals, LLM-as-judge</dd>
+      <dt>llms &amp; retrieval</dt><dd>Generative AI, Large Language Models (LLMs), NLP, LangGraph, LangChain, LangSmith, Agent Orchestration, Gemini API, DeepSeek API, OpenAI SDK, CrewAI, MCP, vLLM, RAG, Chroma, Pinecone, semantic search, hybrid retrieval, cross-encoder reranking, embeddings, prompt design, evals, LLM-as-judge</dd>
       <dt>machine learning</dt><dd>Computer Vision, Vision-Language Models (VLMs), CNNs, PyTorch, Hugging Face Transformers, scikit-learn, LoRA / DreamBooth fine-tuning, interpretability (hooks, ablation), Weights &amp; Biases, NumPy, Pandas</dd>
-      <dt>engineering</dt><dd>Python, SQL, C++, Java, Bash, pytest, GitHub Actions, Git, Docker, Linux, Slurm / HPC, AWS, Google Cloud, Streamlit</dd>
+      <dt>engineering</dt><dd>Python, SQL / PostgreSQL, TypeScript, C++, Java, Bash, FastAPI, REST APIs, Next.js / React, pytest, GitHub Actions CI, Git, Docker, Linux, Slurm / HPC, Ray, AWS (Lambda, ECR, S3, CloudFront), serverless deployment, Google Cloud</dd>
       <dt>languages</dt><dd>English (C1), German (B1, working toward B2), Hindi (native)</dd>
     </dl>
   </section>
@@ -481,8 +482,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </div>
   <p class="chat-intro">Ask me about my experience, skills and projects.</p>
   <!-- The address is in data-src. The script copies it to src on first open, so the app only loads when needed. -->
-  <iframe class="chat-frame" id="chat-frame" data-src="https://d2e25a9gv5g7cn.cloudfront.net/" title="Chat with Gaurav's AI clone" allow="clipboard-write"></iframe>
-  <p class="chat-note">May take a moment to load. Stuck? <a href="https://d2e25a9gv5g7cn.cloudfront.net/" target="_blank" rel="noopener">Open in a new tab ↗</a></p>
+  <iframe class="chat-frame" id="chat-frame" data-src="https://d28o9mt62o6dra.cloudfront.net/" title="Chat with Gaurav's AI clone" allow="clipboard-write"></iframe>
+  <p class="chat-note">May take a moment to load. Stuck? <a href="https://d28o9mt62o6dra.cloudfront.net/" target="_blank" rel="noopener">Open in a new tab ↗</a></p>
 </div>
 
 <script>
